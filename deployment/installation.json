@@ -1,0 +1,20 @@
+{
+  "installedAtUtc": "2026-11-24T07:18:59.707995+00:00",
+  "name": "ShanghaiSqueezeBreakout",
+  "version": "1.0.0",
+  "packagePath": "/Users/phucnguyen/cAlgo/Sources/Robots/ShanghaiSqueezeBreakout.algo",
+  "sourcePath": "/Users/phucnguyen/cAlgo/Sources/Robots/ShanghaiSqueezeBreakout",
+  "packageBytes": 72392,
+  "sha256": "49265addce5fed9e8dd6f32999931d0307a70396d86108b2a7c7cdbd6f50b276",
+  "defaultSymbol": "XAUUSD",
+  "defaultTimeFrame": "M5",
+  "parameterCount": 58,
+  "presetsValidated": [
+    "v1.0_ftmo_balanced_075_115.cbotset",
+    "v1.0_ftmo_cons_050.cbotset",
+    "v1.0_ftmo_fastpass_085_125.cbotset",
+    "v1.0_ftmo_portfolio_companion_050_085.cbotset"
+  ],
+  "instanceStarted": false,
+  "verification": "Metadata, preset keys, and SHA-256 hashes verified; no cTrader instance started"
+}
