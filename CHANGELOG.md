@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0] - 2026-11-24
+
+### Added / Improved
+- **H1 Kaufman Efficiency Ratio Chop Filter (`KaufmanErPeriod = 14`, `MinH1KaufmanEr = 0.22`):** Filters out two-way bear-crash whipsaw regimes where `H1` directional efficiency drops below `0.22`, lifting `12M` PF from `1.33–1.37` to **`1.53–1.64`**, `FtmoStress` PF to **`1.27–1.41`**, turning `OOS` (`2026-07-24..2026-11-20`) positive on `Cons_050` (`PF 1.08`) and `Portfolio_Companion` (`PF 1.01`), and cutting `Q4_Native` (`2026-08-23..2026-11-21`) drawdown from `-6.6%` to **`-0.9%` to `-2.6%`** (`Balanced`/`Cons`/`Companion`).
+- **Daily Consecutive-Loss Guard (`MaxConsecutiveLossesPerDay = 2`):** Halts new entries for the rest of the Prague day after `2` consecutive losses.
+- **Expanded Suite (`61` parameters, `11 / 11` unit tests):** Added `ComputeKaufmanEfficiencyRatio` trend-vs-chop test, updated all `4` `.cbotset` presets, and re-installed `ShanghaiSqueezeBreakout.algo` (`4df927d5...`).
+
 ## [1.0.0] - 2026-11-24
 
 ### Added

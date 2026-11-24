@@ -67,6 +67,7 @@ namespace cAlgo.Backtesting
 
             var rIs = BacktestEngine.Run(data, cfg, m1Start, splitUtc, SimulationCostModel.FtmoDefault, $"{name} [IS]", cache);
             var rOos = BacktestEngine.Run(data, cfg, splitUtc, fullEnd, SimulationCostModel.FtmoDefault, $"{name} [OOS]", cache);
+            var rQ4 = BacktestEngine.Run(data, cfg, new DateTime(2026, 8, 23, 0, 0, 0, DateTimeKind.Utc), fullEnd, SimulationCostModel.FtmoDefault, $"{name} [Q4_Native]", cache);
             var rStress = BacktestEngine.Run(data, cfg, m1Start, fullEnd, SimulationCostModel.FtmoStress, $"{name} [STRESS]", cache);
             var tStress = BacktestEngine.RunIndependent30DayTrials(data, cfg, m1Start, fullEnd, SimulationCostModel.FtmoStress, $"{name}_STR", cache);
 
@@ -74,6 +75,7 @@ namespace cAlgo.Backtesting
             Console.WriteLine(ReportFormatter.FormatSummary(rM1, tM1));
             Console.WriteLine(ReportFormatter.FormatSummary(rIs));
             Console.WriteLine(ReportFormatter.FormatSummary(rOos));
+            Console.WriteLine(ReportFormatter.FormatSummary(rQ4));
             Console.WriteLine(ReportFormatter.FormatSummary(rStress, tStress));
             Console.WriteLine(new string('-', 120));
         }

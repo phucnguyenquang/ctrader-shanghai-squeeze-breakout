@@ -54,6 +54,7 @@ namespace ShanghaiSqueezeBreakout.Tests
 
             var cfg = new BacktestConfig();
             cfg.Params.EnableM15SqueezeEngine = false;
+            cfg.Params.MinH1KaufmanEr = 0.0;
             cfg.Params.AtrPeriod = 5;
 
             var res = BacktestEngine.Run(data, cfg, t0, t0.AddMinutes(20), SimulationCostModel.FtmoDefault, "SLFirst");

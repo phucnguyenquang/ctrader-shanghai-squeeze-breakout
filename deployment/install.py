@@ -82,7 +82,7 @@ def main() -> None:
     record = {
         "installedAtUtc": datetime.now(timezone.utc).isoformat(),
         "name": metadata["FriendlyName"],
-        "version": "1.0.0",
+        "version": "1.1.0",
         "packagePath": str(dest_algo),
         "sourcePath": str(dest_source_dir),
         "packageBytes": dest_algo.stat().st_size,

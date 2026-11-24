@@ -125,6 +125,7 @@ namespace cAlgo.Backtesting
             bool dailyProfitLocked = false;
             bool challengeTargetLocked = false;
             int tradesToday = 0;
+            int consecLossesToday = 0;
 
             var activeTradingDays = new HashSet<DateTime>();
             var openPositions = new List<SimPos>();
@@ -168,6 +169,7 @@ namespace cAlgo.Backtesting
                     pragueHalted = false;
                     dailyProfitLocked = false;
                     tradesToday = 0;
+                    consecLossesToday = 0;
                 }
                 var vb = ShanghaiSqueezeStrategyCore.GetVietnamTradingDayBoundsUtc(utc);
                 if (vb.TradingDate > curVnDate)
@@ -188,6 +190,8 @@ namespace cAlgo.Backtesting
                 double net = gross - totalComm;
                 double denom = pos.InitialRiskPrice * pos.Volume * (costs.PipValue / costs.PipSize);
                 double realizedR = denom > 0.0 ? net / denom : 0.0;
+                if (net < 0.0) consecLossesToday++;
+                else if (net > 0.0) consecLossesToday = 0;
 
                 trades.Add(new TradeRecord
                 {
@@ -437,8 +441,18 @@ namespace cAlgo.Backtesting
                 if (pragueHalted || vnHalted || dailyProfitLocked || challengeTargetLocked ||
                     openPositions.Count >= p.MaxConcurrentPositions ||
                     tradesToday >= p.MaxTradesPerDay ||
+                    (p.MaxConsecutiveLossesPerDay > 0 && consecLossesToday >= p.MaxConsecutiveLossesPerDay) ||
                     (p.MinBarsBetweenTrades > 0 && (closedBarCounter - lastAnyTradeBar) < p.MinBarsBetweenTrades))
                     continue;
+
+                if (p.MinH1KaufmanEr > 0.0)
+                {
+                    h1Slice.Clear();
+                    int h1Start = Math.Max(0, h1i - p.KaufmanErPeriod);
+                    for (int k = h1Start; k <= h1i; k++) h1Slice.Add(h1[k]);
+                    if (ShanghaiSqueezeStrategyCore.ComputeKaufmanEfficiencyRatio(h1Slice, p.KaufmanErPeriod) < p.MinH1KaufmanEr)
+                        continue;
+                }
 
                 StrategySignal signal = null;
                 if (p.EnableShanghaiBoxEngine && boxReady && (closedBarCounter - lastShanghaiTradeBar) >= p.ShanghaiCooldownM5Bars && i >= 1)

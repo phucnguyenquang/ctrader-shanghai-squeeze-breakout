@@ -40,6 +40,8 @@ namespace cAlgo.Robots
         public int LondonBlackoutStartHourUtc { get; set; } = 7;
         public int LondonBlackoutEndHourUtc { get; set; } = 12;
         public int RolloverBlackoutStartHourUtc { get; set; } = 21;
+        public int KaufmanErPeriod { get; set; } = 14;
+        public double MinH1KaufmanEr { get; set; } = 0.22;
 
         // 2. Engine 1: Shanghai Box Breakout
         public double MaxShanghaiBoxH1Atr { get; set; } = 2.2;
@@ -78,6 +80,7 @@ namespace cAlgo.Robots
         public double CushionRiskPercent { get; set; } = 1.15;
         public int MaxConcurrentPositions { get; set; } = 2;
         public int MaxTradesPerDay { get; set; } = 6;
+        public int MaxConsecutiveLossesPerDay { get; set; } = 2;
         public int MinBarsBetweenTrades { get; set; } = 2;
 
         // 5. Dual-Clock & 3-Tier Zero-Breach FTMO Guardrails
@@ -194,6 +197,12 @@ namespace cAlgo.Robots
         [Parameter("Rollover Blackout Start (UTC)", DefaultValue = 21, MinValue = 19, MaxValue = 23, Step = 1, Group = "1. Session & Blackouts (UTC)")]
         public int RolloverBlackoutStartHourUtc { get; set; }
 
+        [Parameter("H1 Kaufman ER Period", DefaultValue = 14, MinValue = 5, MaxValue = 48, Step = 1, Group = "1. Session & Blackouts (UTC)")]
+        public int KaufmanErPeriod { get; set; }
+
+        [Parameter("Min H1 Kaufman ER (0=Off)", DefaultValue = 0.22, MinValue = 0.0, MaxValue = 0.70, Step = 0.02, Group = "1. Session & Blackouts (UTC)")]
+        public double MinH1KaufmanEr { get; set; }
+
         #endregion
 
         #region Parameters — 2. Engine 1: Shanghai Box Breakout
@@ -302,6 +311,9 @@ namespace cAlgo.Robots
         [Parameter("Max Trades Per Day", DefaultValue = 6, MinValue = 1, MaxValue = 20, Step = 1, Group = "4. Sizing & Pre-Entry Guards")]
         public int MaxTradesPerDay { get; set; }
 
+        [Parameter("Max Consec Losses/Day (0=Off)", DefaultValue = 2, MinValue = 0, MaxValue = 10, Step = 1, Group = "4. Sizing & Pre-Entry Guards")]
+        public int MaxConsecutiveLossesPerDay { get; set; }
+
         [Parameter("Min Bars Between Trades", DefaultValue = 2, MinValue = 0, MaxValue = 30, Step = 1, Group = "4. Sizing & Pre-Entry Guards")]
         public int MinBarsBetweenTrades { get; set; }
 
@@ -401,6 +413,7 @@ namespace cAlgo.Robots
 
         private double _peakEquity;
         private int _tradesToday;
+        private int _consecLossesToday;
         private readonly HashSet<DateTime> _activeTradingDaysPrague = new HashSet<DateTime>();
         private readonly HashSet<int> _countedPositionIdsToday = new HashSet<int>();
         private DualClockProtectionState _protection = new DualClockProtectionState();
@@ -411,6 +424,7 @@ namespace cAlgo.Robots
         private DateTime _lastHudRefreshUtc = DateTime.MinValue;
         private readonly HashSet<string> _drawnObjects = new HashSet<string>(StringComparer.Ordinal);
         private string _lastH1BiasText = "Neutral";
+        private double _lastH1Er;
 
         #endregion
 
@@ -537,6 +551,7 @@ namespace cAlgo.Robots
             _lastH1BiasText = h1Slice[hLast].Close > h1Ema20[hLast] && h1Ema20[hLast] > h1Ema50[hLast] ? "Bullish"
                 : h1Slice[hLast].Close < h1Ema20[hLast] && h1Ema20[hLast] < h1Ema50[hLast] ? "Bearish"
                 : "Neutral";
+            _lastH1Er = ShanghaiSqueezeStrategyCore.ComputeKaufmanEfficiencyRatio(h1Slice, p.KaufmanErPeriod);
 
             bool isNewM15Close = closedM15Idx != _lastProcessedM15Index;
             _lastProcessedM15Index = closedM15Idx;
@@ -545,6 +560,8 @@ namespace cAlgo.Robots
             bool blocked = _protection.IsAnyHalted ||
                            managedPositions.Length >= MaxConcurrentPositions ||
                            _tradesToday >= MaxTradesPerDay ||
+                           (MaxConsecutiveLossesPerDay > 0 && _consecLossesToday >= MaxConsecutiveLossesPerDay) ||
+                           (MinH1KaufmanEr > 0.0 && _lastH1Er < MinH1KaufmanEr) ||
                            (MinBarsBetweenTrades > 0 && (_closedBarCounter - _lastAnyTradeBar) < MinBarsBetweenTrades) ||
                            !Symbol.MarketHours.IsOpened();
 
@@ -587,6 +604,8 @@ namespace cAlgo.Robots
                 LondonBlackoutStartHourUtc = LondonBlackoutStartHourUtc,
                 LondonBlackoutEndHourUtc = LondonBlackoutEndHourUtc,
                 RolloverBlackoutStartHourUtc = RolloverBlackoutStartHourUtc,
+                KaufmanErPeriod = KaufmanErPeriod,
+                MinH1KaufmanEr = MinH1KaufmanEr,
                 MaxShanghaiBoxH1Atr = MaxShanghaiBoxH1Atr,
                 ShanghaiBreakoutMinBodyRatio = ShanghaiBreakoutMinBodyRatio,
                 ShanghaiSlM15AtrMult = ShanghaiSlM15AtrMult,
@@ -619,6 +638,7 @@ namespace cAlgo.Robots
                 CushionRiskPercent = CushionRiskPercent,
                 MaxConcurrentPositions = MaxConcurrentPositions,
                 MaxTradesPerDay = MaxTradesPerDay,
+                MaxConsecutiveLossesPerDay = MaxConsecutiveLossesPerDay,
                 MinBarsBetweenTrades = MinBarsBetweenTrades,
                 DailyHardLossLimitPercent = DailyHardLossLimitPercent,
                 DailyBudgetCapPercent = DailyBudgetCapPercent,
@@ -708,6 +728,7 @@ namespace cAlgo.Robots
                 _pragueDayStartEquity = Account.Equity;
                 _pragueDailyRealized = 0.0;
                 _tradesToday = 0;
+                _consecLossesToday = 0;
                 _countedPositionIdsToday.Clear();
                 _protection = new DualClockProtectionState();
             }
@@ -855,7 +876,11 @@ namespace cAlgo.Robots
             if (pos == null || !string.Equals(pos.SymbolName, SymbolName, StringComparison.Ordinal))
                 return;
             if (string.Equals(pos.Label, _effectiveLabel, StringComparison.Ordinal))
+            {
                 _trackedPositions.Remove(pos.Id);
+                if (pos.NetProfit < 0.0) _consecLossesToday++;
+                else if (pos.NetProfit > 0.0) _consecLossesToday = 0;
+            }
 
             double pReal = 0.0, vReal = 0.0;
             foreach (var d in History)
@@ -1079,11 +1104,11 @@ namespace cAlgo.Robots
                 CultureInfo.InvariantCulture,
                 "ShanghaiSqueezeBreakout ({0}) | {1}\n" +
                 "UTC: {2:HH:mm} | Prague: {3:HH:mm} | VN: {4:HH:mm}\n" +
-                "H1 Bias: {5} | Trades: {6}/{7}\n" +
-                "Daily DD (Prague/VN): -{8:F2}% / -{9:F2}% (Halt -{10:F2}%)\n" +
-                "Account Equity: ${11:#,##0.00} ({12:+0.00;-0.00;0.00}%)",
+                "H1 Bias: {5} (ER={6:F2}) | Trades: {7}/{8}\n" +
+                "Daily DD (Prague/VN): -{9:F2}% / -{10:F2}% (Halt -{11:F2}%)\n" +
+                "Account Equity: ${12:#,##0.00} ({13:+0.00;-0.00;0.00}%)",
                 SymbolName, status, utcNow, pragueNow, vnNow,
-                _lastH1BiasText, _tradesToday, MaxTradesPerDay,
+                _lastH1BiasText, _lastH1Er, _tradesToday, MaxTradesPerDay,
                 _protection.PragueDailyDdPercent, _protection.VnDailyDdPercent, DailyHardLossLimitPercent,
                 Account.Equity, StartingAccountBalance > 0.0 ? ((Account.Equity - StartingAccountBalance) / StartingAccountBalance) * 100.0 : 0.0);
         }
@@ -1215,6 +1240,17 @@ namespace cAlgo.Robots
             for (int i = 1; i < bars.Count; i++)
                 ema[i] = ((bars[i].Close - ema[i - 1]) * k) + ema[i - 1];
             return ema;
+        }
+
+        public static double ComputeKaufmanEfficiencyRatio(IReadOnlyList<BarSnapshot> bars, int period)
+        {
+            if (bars == null || period <= 0 || bars.Count <= period) return 0.0;
+            int endIdx = bars.Count - 1;
+            double net = Math.Abs(bars[endIdx].Close - bars[endIdx - period].Close);
+            double vol = 0.0;
+            for (int k = endIdx - period + 1; k <= endIdx; k++)
+                vol += Math.Abs(bars[k].Close - bars[k - 1].Close);
+            return vol > 0.0 ? net / vol : 0.0;
         }
 
         public static bool TryComputePriorShanghaiBox(

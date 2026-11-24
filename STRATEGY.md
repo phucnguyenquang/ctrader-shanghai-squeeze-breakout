@@ -19,6 +19,7 @@
 | **London Fakeout Blackout** | `07:00 – 11:55` | `14:00 – 18:55` | **No new breakout entries** (Discovery `PF 0.52–0.57`) |
 | **Engine 2: M15 Squeeze (NY)** | `12:00 – 19:55` | `19:00 – 02:55` | `H1`-aligned `M15` compression expansion |
 | **Rollover / Illiquid Blackout** | `21:00 – 23:55` | `04:00 – 06:55` | **No new entries** |
+| **H1 Kaufman ER Chop Filter (`v1.1.0`)** | All Active Hours | All Active Hours | Requires `ER(14) = \|Close[t] - Close[t-14]\| / sum(\|ΔClose\|) >= 0.22` on closed `H1` bars |
 
 ---
 

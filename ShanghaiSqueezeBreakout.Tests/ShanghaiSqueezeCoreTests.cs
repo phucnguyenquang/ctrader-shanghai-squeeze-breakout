@@ -159,5 +159,23 @@ namespace ShanghaiSqueezeBreakout.Tests
             Assert.Equal(15.0, riskPx, 2);
             Assert.Equal(192, maxHold);
         }
+
+        [Fact]
+        public void ComputeKaufmanEfficiencyRatio_DistinguishesTrendFromChop()
+        {
+            var trend = new List<BarSnapshot>();
+            var chop = new List<BarSnapshot>();
+            for (int i = 0; i <= 14; i++)
+            {
+                trend.Add(new BarSnapshot { Close = 4500.0 + i * 5.0 });
+                chop.Add(new BarSnapshot { Close = 4500.0 + (i % 2 == 0 ? 5.0 : -5.0) });
+            }
+
+            double erTrend = ShanghaiSqueezeStrategyCore.ComputeKaufmanEfficiencyRatio(trend, 14);
+            double erChop = ShanghaiSqueezeStrategyCore.ComputeKaufmanEfficiencyRatio(chop, 14);
+
+            Assert.Equal(1.0, erTrend, 4);
+            Assert.Equal(0.0, erChop, 4);
+        }
     }
 }
