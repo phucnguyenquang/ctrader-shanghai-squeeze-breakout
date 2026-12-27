@@ -17,8 +17,9 @@ Run from `ShanghaiSqueezeBreakout/` (always pass `-p:AlgoPublish=false` on manua
 dotnet build ShanghaiSqueezeBreakout.sln -c Release -p:AlgoPublish=false
 dotnet test ShanghaiSqueezeBreakout.Tests/ShanghaiSqueezeBreakout.Tests.csproj -c Release
 dotnet run --project ShanghaiSqueezeBreakout.Backtester -c Release -- evaluate --data-dir "../SCALPING/data"
-python3 deployment/install.py
 ```
+
+For an explicitly authorized installation, inspect the destination for unsynchronized edits first. Codex uses `python3 deployment/install.py --codex-no-backup` unless the user explicitly requests a backup. The manual command without the flag retains its existing backup behavior. Test installers only against isolated fixtures, never the live destination.
 
 ## Coding & Verification Standards
 - Preserve `[Robot(TimeZone = TimeZones.UTC, AccessRights = AccessRights.None, DefaultSymbolName = "XAUUSD", DefaultTimeFrame = "M5")]`.

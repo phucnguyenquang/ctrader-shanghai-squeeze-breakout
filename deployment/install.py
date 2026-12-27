@@ -1,5 +1,6 @@
 """Validate built cBot metadata/presets and install .algo + editable source without starting any instance."""
 from datetime import datetime, timezone
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -11,6 +12,10 @@ def sha256(path: Path) -> str:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--codex-no-backup", action="store_true",
+                        help="Skip the pre-install copy for an authorized Codex installation.")
+    args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     build = root / "ShanghaiSqueezeBreakout" / "bin" / "Release" / "net6.0"
     package = build / "ShanghaiSqueezeBreakout.algo"
@@ -44,7 +49,7 @@ def main() -> None:
     dest_algo = robots_dir / package.name
     dest_source_dir = robots_dir / "ShanghaiSqueezeBreakout"
 
-    if dest_algo.exists() or dest_source_dir.exists():
+    if not args.codex_no_backup and (dest_algo.exists() or dest_source_dir.exists()):
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         backup_dir = root / "deployment" / "backups" / stamp
         backup_dir.mkdir(parents=True, exist_ok=True)
